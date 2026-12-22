@@ -403,6 +403,25 @@ impl KeyboardInterface {
         Ok(())
     }
 
+    /// Write back LED parameters exactly as [`Self::get_led_params`] read them.
+    ///
+    /// [`Self::set_led_params`] rebuilds the option byte from dazzle and layer, which
+    /// drops the style bits that the music modes keep there.
+    pub fn restore_led_params(&self, params: &LedParams) -> Result<(), KeyboardError> {
+        let data = [
+            params.mode as u8,
+            led::SPEED_MAX - params.speed.min(led::SPEED_MAX),
+            params.brightness.min(led::BRIGHTNESS_MAX),
+            params.direction,
+            params.color.r,
+            params.color.g,
+            params.color.b,
+        ];
+        self.transport
+            .send_command(cmd::SET_LEDPARAM, &data, ChecksumType::Bit8)?;
+        Ok(())
+    }
+
     // === Settings ===
 
     /// Get the profile the keyboard is currently switched to.
@@ -929,6 +948,30 @@ impl KeyboardInterface {
         data.extend_from_slice(&values[..self.key_count as usize]);
         self.transport
             .send_command(cmd::SET_MULTI_MAGNETISM, &data, ChecksumType::Bit7)?;
+        Ok(())
+    }
+
+    /// Restore a captured u16 trigger table without converting its precision.
+    pub fn restore_trigger_table(&self, sub_cmd: u8, values: &[u16]) -> Result<(), KeyboardError> {
+        if values.len() != self.key_count as usize || !matches!(sub_cmd, 0x00..=0x04 | 0x06 | 0xfb)
+        {
+            return Err(KeyboardError::InvalidParameter(
+                "invalid captured trigger table".into(),
+            ));
+        }
+        self.set_magnetism_u16(sub_cmd, values)
+    }
+
+    /// Restore a byte table through the firmware's per-key protocol.
+    pub fn restore_mode_table(&self, sub_cmd: u8, values: &[u8]) -> Result<(), KeyboardError> {
+        if values.len() != self.key_count as usize || !matches!(sub_cmd, 0x05 | 0x07 | 0x09) {
+            return Err(KeyboardError::InvalidParameter(
+                "invalid captured mode table".into(),
+            ));
+        }
+        for (index, &value) in values.iter().enumerate() {
+            self.set_magnetism_simple(sub_cmd, index as u8, index + 1 == values.len(), &[value])?;
+        }
         Ok(())
     }
 
@@ -1604,8 +1647,24 @@ impl KeyboardInterface {
         key_index: u8,
         config: [u8; 4],
     ) -> Result<(), KeyboardError> {
+        self.set_fn_config_for_sys(profile, 0, key_index, config)
+    }
+
+    /// Restore either OS variant of the separate Fn store.
+    pub fn set_fn_config_for_sys(
+        &self,
+        profile: Profile,
+        sys: u8,
+        key_index: u8,
+        config: [u8; 4],
+    ) -> Result<(), KeyboardError> {
+        if sys > 1 {
+            return Err(KeyboardError::InvalidParameter(
+                "invalid Fn OS variant".into(),
+            ));
+        }
         self.transport
-            .send(&SetFnData::new(0, profile.get(), key_index, config)?)?;
+            .send(&SetFnData::new(sys, profile.get(), key_index, config)?)?;
         Ok(())
     }
 
@@ -1771,6 +1830,20 @@ impl KeyboardInterface {
             macro_data.push(0);
         }
 
+        self.set_macro_data(macro_index, &macro_data)
+    }
+
+    /// Restore the exact bytes returned by GET_MACRO.
+    pub fn set_macro_data(
+        &self,
+        macro_index: MacroSlot,
+        macro_data: &[u8],
+    ) -> Result<(), KeyboardError> {
+        if macro_data.len() < 2 || macro_data.len() > 256 {
+            return Err(KeyboardError::InvalidParameter(
+                "invalid captured macro length".into(),
+            ));
+        }
         // Send in pages of 56 bytes
         const PAGE_SIZE: usize = 56;
         let num_pages = macro_data.len().div_ceil(PAGE_SIZE);

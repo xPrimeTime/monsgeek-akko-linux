@@ -8,7 +8,7 @@ A Linux userspace driver for MonsGeek, Akko, and other magnetic keyboards using 
 ## Supported Devices
 
 - MonsGeek FUN60 Pro Tri-mode (Wired) - VID:3151 PID:502F
-- MonsGeek FUN60 Pro Tri-mode (Wireless/2.4GHz) - VID:3151 PID:5026
+- MonsGeek FUN60 Pro Tri-mode (Wireless/2.4GHz) - VID:3151 PID:5026 ([notes](docs/FUN60.md))
 - MonsGeek M1 V5 HE (Wired) - VID:3151 PID:5030
 - MonsGeek M1 V5 HE (Wireless/2.4GHz) - VID:3151 PID:503A
 - Akko MOD007B-HE and other Akko HE keyboards (same protocol)
@@ -25,6 +25,7 @@ A Linux userspace driver for MonsGeek, Akko, and other magnetic keyboards using 
 - **Screen color sync** - Ambient lighting from screen content
 - **GIF animations** - Upload or stream animations to keyboard
 - **Key remapping and macros** - Remap keys, record text macros
+- **Profile backup** - Save all settings to a file and restore them, with a dry run
 - **gRPC server** - Compatible with official MonsGeek web app
 
 ## Installation

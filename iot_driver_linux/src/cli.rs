@@ -52,6 +52,24 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
+    /// Save the active profile, including every binding, to a new JSON file.
+    #[command(visible_alias = "backup")]
+    SaveProfile {
+        #[arg(short, long)]
+        output: Option<PathBuf>,
+    },
+
+    /// Restore a saved profile; preview device compatibility and differences first.
+    #[command(visible_alias = "restore")]
+    LoadProfile {
+        file: PathBuf,
+        #[arg(long)]
+        dry_run: bool,
+        /// Replay fields from a partial v1 backup without identity metadata.
+        #[arg(long)]
+        allow_legacy: bool,
+    },
+
     // === Query Commands ===
     /// Get device ID and firmware version
     #[command(visible_aliases = ["version", "ver", "v"])]

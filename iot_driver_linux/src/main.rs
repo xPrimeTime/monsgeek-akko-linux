@@ -57,6 +57,13 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
             commands::query::info(&ctx)?;
         }
 
+        Some(Commands::SaveProfile { output }) => commands::profile::save(&ctx, output.as_deref())?,
+        Some(Commands::LoadProfile {
+            file,
+            dry_run,
+            allow_legacy,
+        }) => commands::profile::load(&ctx, &file, dry_run, allow_legacy)?,
+
         // === Query Commands ===
         Some(Commands::Info) => {
             commands::query::info(&ctx)?;

@@ -25,6 +25,7 @@ pub mod memory;
 #[cfg(feature = "notify")]
 pub mod notify;
 pub mod probe;
+pub mod profile;
 pub mod query;
 pub mod reactive;
 pub mod set;
@@ -204,7 +205,13 @@ pub fn open_keyboard(
     // Try matrix database for key names and matrix size (covers 390+ devices).
     // This is the generic path — no hardcoded profile needed.
     let matrix_db = device_id.and_then(|id| registry.get_device_matrix(vid, pid, id));
-    let key_count = iot_driver::device_loader::scan_extent(db_key_count, matrix_db);
+    let mut key_count = iot_driver::device_loader::scan_extent(db_key_count, matrix_db);
+    let builtin = device_id
+        .filter(|_| matrix_db.is_none())
+        .and_then(|id| registry.builtin_layout(id));
+    if let Some((size, _)) = &builtin {
+        key_count = key_count.max(*size);
+    }
 
     let mut kb =
         monsgeek_keyboard::KeyboardInterface::new(flow, key_count, has_magnetism, protocol);
@@ -220,6 +227,8 @@ pub fn open_keyboard(
     }
     if let Some(m) = matrix_db {
         kb.set_matrix_defaults(m.matrix.clone());
+    } else if let Some((_, defaults)) = builtin {
+        kb.set_matrix_defaults(defaults);
     }
 
     // Keymatrix and Fn operations target the board's active profile unless the

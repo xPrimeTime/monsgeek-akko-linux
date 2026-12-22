@@ -183,6 +183,15 @@ impl ProfileRegistry {
         self.by_id.get(&id).cloned()
     }
 
+    /// Matrix size and default keycodes of the builtin profile for a firmware device
+    /// ID, for boards whose matrix-DB entry is missing. Without it the scan would stop
+    /// at the physical key count and cut off the end of a sparse matrix.
+    pub fn builtin_layout(&self, device_id: i32) -> Option<(u8, Vec<u8>)> {
+        let profile = self.find_by_id(u32::try_from(device_id).ok()?)?;
+        let size = u8::try_from(profile.matrix_size()).ok()?;
+        Some((size, profile.matrix_defaults().to_vec()))
+    }
+
     /// Resolve per-matrix-position key names for a connected device, most
     /// authoritative source first:
     ///

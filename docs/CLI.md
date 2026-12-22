@@ -250,6 +250,42 @@ iot_driver calibrate
 
 **Aliases:** `cal`
 
+## Profile Backup Commands
+
+### save-profile
+
+Save the active hardware profile to a new JSON file.
+
+```bash
+iot_driver save-profile -o my-profile.json
+```
+
+Saves every binding on all layers and both Fn tables, trigger settings, DKS, Mod-Tap
+and Snap Tap tables, the macros in use, LED, sleep and other options. Pictures, GIFs,
+macros no key uses and sensor calibration are not included. An existing file is never
+overwritten.
+
+**Aliases:** `backup`
+
+### load-profile
+
+Restore a saved profile.
+
+```bash
+iot_driver load-profile my-profile.json --dry-run  # Show what would change
+iot_driver load-profile my-profile.json
+```
+
+The file must come from the same model, firmware version and hardware profile (0-3).
+Only differences are written. The current settings are saved next to the file first,
+and the result is read back and compared. A failed restore stops at the first error
+and is not rolled back; load the `monsgeek_before_restore_*.json` file to undo it.
+
+Some firmware returns the wrong macro when reading slots above 0
+([details](bugs/get_macro_stride_bug.txt)), so check restored macros by hand.
+
+**Aliases:** `restore`
+
 ## Trigger Commands
 
 Commands for per-key trigger settings.
